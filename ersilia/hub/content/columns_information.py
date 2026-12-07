@@ -38,10 +38,10 @@ class ColumnsInformation(ErsiliaBase):
             self.DATA_TYPES = []
             for l in f:
                 self.DATA_TYPES += [l.strip()]
-        with open(os.path.join(ROOT, "columns", "desired_directions.txt"), "r") as f:
-            self.DESIRED_DIRECTIONS = []
+        with open(os.path.join(ROOT, "columns", "directions.txt"), "r") as f:
+            self.DIRECTIONS = []
             for l in f:
-                self.DESIRED_DIRECTIONS += [l.strip()]
+                self.DIRECTIONS += [l.strip()]
 
     def _get_columns_information_from_file(self, file_name):
         if os.path.exists(file_name):
@@ -98,10 +98,10 @@ class ColumnsInformation(ErsiliaBase):
         for d in data["direction"]:
             if d is None:
                 continue
-            if d not in self.DESIRED_DIRECTIONS:
+            if d not in self.DIRECTIONS:
                 raise ValueError(
                     "Direction {0} is not an accepted direction: {1}".format(
-                        d, self.DESIRED_DIRECTIONS
+                        d, self.DIRECTIONS
                     )
                 )
         for d in data["description"]:
