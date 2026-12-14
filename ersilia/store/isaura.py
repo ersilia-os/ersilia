@@ -62,9 +62,12 @@ class IsauraStore:
             input_csv=None,
             model_id=self.model_id,
             model_version=self.version,
-            access=self.access,
             bucket=ERSILIA_BUCKET,
         )
+        # Isaura derives the writer's access level from the bucket metadata,
+        # but Ersilia chooses it per session when writing to the staging
+        # bucket. Keep the writer's metadata in sync with the session access.
+        self.writer.access = self.access
         self.copier = IsauraCopy(
             model_id=self.model_id,
             model_version=self.version,
