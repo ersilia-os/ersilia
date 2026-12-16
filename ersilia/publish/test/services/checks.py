@@ -1467,6 +1467,17 @@ class CheckService:
         def _compare_output_strings(output1, output2):
             return fuzz.ratio(output1, output2)
 
+        def _compare_output_numbers(output1, output2):
+            try:
+                value1, value2 = float(output1), float(output2)
+            except (TypeError, ValueError):
+                return None
+            if math.isnan(value1) and math.isnan(value2):
+                return 0.0
+            if math.isnan(value1) or math.isnan(value2):
+                return math.inf
+            return abs(value1 - value2)
+
         def validate_output(output1, output2):
             if isinstance(output1, (float, int)):
                 rmse = compute_rmse([output1], [output2])
@@ -1504,9 +1515,17 @@ class CheckService:
                     raise ValueError
 
             elif isinstance(output1, str):
-                if _compare_output_strings(output1, output2) <= 95:
+                numeric_difference = _compare_output_numbers(output1, output2)
+                if numeric_difference is None:
+                    if _compare_output_strings(output1, output2) <= 95:
+                        echo_exceptions(
+                            f"Model output is inconsistent. The Fuzz ratio correlation between two consecutive outputs found to be <= 95%",
+                            ClickInterface(),
+                        )
+                        raise ValueError
+                elif numeric_difference > 1e-4:
                     echo_exceptions(
-                        f"Model output is inconsistent. The Fuzz ratio correlation between two consecutive outputs found to be <= 95%",
+                        f"Model output is inconsistent. The difference between two consecutive numeric outputs found to be > 1e-4:[{numeric_difference}]",
                         ClickInterface(),
                     )
                     raise ValueError
@@ -1566,11 +1585,12 @@ class CheckService:
                     )
                 )
             except ValueError:
-                return _completed_status.append(
+                _completed_status.append(
                     (
                         Checks.MODEL_CONSISTENCY.value,
                         Checks.INCONSISTENCY.value,
                         str(STATUS_CONFIGS.FAILED),
                     )
                 )
+                return _completed_status
         return _completed_status

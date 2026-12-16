@@ -504,6 +504,21 @@ class RunnerService:
             cmd = " ".join(["ersilia", "-v", "fetch", model_id, *loc])
             self.logger.debug(f"Running fetch command for testing: {cmd}")
             out = run_command(cmd, quiet=True)
+            if out.returncode != 0:
+                if out.stdout:
+                    echo_exceptions(
+                        f"Fetch stdout: {out.stdout}",
+                        ClickInterface(),
+                        bg=None,
+                        fg="red",
+                    )
+                if out.stderr:
+                    echo_exceptions(
+                        f"Fetch stderr: {out.stderr}",
+                        ClickInterface(),
+                        bg=None,
+                        fg="red",
+                    )
             return out
 
         self.delete()
