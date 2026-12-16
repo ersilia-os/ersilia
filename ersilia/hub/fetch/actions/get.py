@@ -152,7 +152,6 @@ class ModelRepositoryGetter(BaseAction):
         self.github_down = GitHubDownloader(
             overwrite=True,
             token=self.token,
-            use_eosvc=self.force_from_github,
         )
         self.s3_down = S3Downloader()
         self.org = self.cfg.HUB.ORG
@@ -267,7 +266,6 @@ class ModelRepositoryGetter(BaseAction):
         self._copy_example_file_if_available()
 
 
-#  TODO: work outside GIT LFS
 class ModelParametersGetter(BaseAction):
     """
     Class to get the model parameters. Getting the checkpoints, weights.
