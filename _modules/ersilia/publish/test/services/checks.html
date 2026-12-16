@@ -1816,7 +1816,30 @@
         <span class="k">def</span><span class="w"> </span><span class="nf">_compare_output_strings</span><span class="p">(</span><span class="n">output1</span><span class="p">,</span> <span class="n">output2</span><span class="p">):</span>
             <span class="k">return</span> <span class="n">fuzz</span><span class="o">.</span><span class="n">ratio</span><span class="p">(</span><span class="n">output1</span><span class="p">,</span> <span class="n">output2</span><span class="p">)</span>
 
+        <span class="k">def</span><span class="w"> </span><span class="nf">_to_float</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+            <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+                <span class="k">return</span> <span class="kc">None</span>
+
         <span class="k">def</span><span class="w"> </span><span class="nf">validate_output</span><span class="p">(</span><span class="n">output1</span><span class="p">,</span> <span class="n">output2</span><span class="p">):</span>
+            <span class="c1"># csv.DictReader yields strings, so numeric values must be parsed</span>
+            <span class="c1"># before comparing; otherwise a last-digit difference fails the</span>
+            <span class="c1"># fuzzy string match.</span>
+            <span class="k">if</span> <span class="n">output1</span> <span class="o">==</span> <span class="n">output2</span><span class="p">:</span>
+                <span class="k">return</span>
+            <span class="n">num1</span><span class="p">,</span> <span class="n">num2</span> <span class="o">=</span> <span class="n">_to_float</span><span class="p">(</span><span class="n">output1</span><span class="p">),</span> <span class="n">_to_float</span><span class="p">(</span><span class="n">output2</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">num1</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">num2</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">math</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">num1</span><span class="p">)</span> <span class="ow">and</span> <span class="n">math</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">num2</span><span class="p">):</span>
+                    <span class="k">return</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">math</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">num1</span><span class="p">,</span> <span class="n">num2</span><span class="p">,</span> <span class="n">rel_tol</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">abs_tol</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">):</span>
+                    <span class="n">echo_exceptions</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"Model output is inconsistent. Two consecutive numeric outputs differ by more than 1e-4: [</span><span class="si">{</span><span class="n">num1</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">num2</span><span class="si">}</span><span class="s2">]"</span><span class="p">,</span>
+                        <span class="n">ClickInterface</span><span class="p">(),</span>
+                    <span class="p">)</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span>
+                <span class="k">return</span>
+
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">output1</span><span class="p">,</span> <span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="nb">int</span><span class="p">)):</span>
                 <span class="n">rmse</span> <span class="o">=</span> <span class="n">compute_rmse</span><span class="p">([</span><span class="n">output1</span><span class="p">],</span> <span class="p">[</span><span class="n">output2</span><span class="p">])</span>
                 <span class="k">if</span> <span class="n">rmse</span> <span class="o">&gt;</span> <span class="mf">0.1</span><span class="p">:</span>
@@ -1915,7 +1938,7 @@
                     <span class="p">)</span>
                 <span class="p">)</span>
             <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-                <span class="k">return</span> <span class="n">_completed_status</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="n">_completed_status</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
                     <span class="p">(</span>
                         <span class="n">Checks</span><span class="o">.</span><span class="n">MODEL_CONSISTENCY</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
                         <span class="n">Checks</span><span class="o">.</span><span class="n">INCONSISTENCY</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>

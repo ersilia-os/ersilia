@@ -823,6 +823,14 @@
             <span class="n">cmd</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="s2">"ersilia"</span><span class="p">,</span> <span class="s2">"-v"</span><span class="p">,</span> <span class="s2">"fetch"</span><span class="p">,</span> <span class="n">model_id</span><span class="p">,</span> <span class="o">*</span><span class="n">loc</span><span class="p">])</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Running fetch command for testing: </span><span class="si">{</span><span class="n">cmd</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
             <span class="n">out</span> <span class="o">=</span> <span class="n">run_command</span><span class="p">(</span><span class="n">cmd</span><span class="p">,</span> <span class="n">quiet</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">out</span><span class="o">.</span><span class="n">returncode</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="c1"># Fetch runs quietly to keep test output clean, so surface the</span>
+                <span class="c1"># captured output on failure; otherwise the cause is lost.</span>
+                <span class="n">echo</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Fetch failed with exit code </span><span class="si">{</span><span class="n">out</span><span class="o">.</span><span class="n">returncode</span><span class="si">}</span><span class="s2">."</span><span class="p">,</span> <span class="n">fg</span><span class="o">=</span><span class="s2">"red"</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">out</span><span class="o">.</span><span class="n">stdout</span><span class="p">:</span>
+                    <span class="n">echo</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">stdout</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">out</span><span class="o">.</span><span class="n">stderr</span><span class="p">:</span>
+                    <span class="n">echo</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span> <span class="n">fg</span><span class="o">=</span><span class="s2">"red"</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">out</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
