@@ -1467,7 +1467,30 @@ class CheckService:
         def _compare_output_strings(output1, output2):
             return fuzz.ratio(output1, output2)
 
+        def _to_float(value):
+            try:
+                return float(value)
+            except (TypeError, ValueError):
+                return None
+
         def validate_output(output1, output2):
+            # csv.DictReader yields strings, so numeric values must be parsed
+            # before comparing; otherwise a last-digit difference fails the
+            # fuzzy string match.
+            if output1 == output2:
+                return
+            num1, num2 = _to_float(output1), _to_float(output2)
+            if num1 is not None and num2 is not None:
+                if math.isnan(num1) and math.isnan(num2):
+                    return
+                if not math.isclose(num1, num2, rel_tol=0, abs_tol=1e-4):
+                    echo_exceptions(
+                        f"Model output is inconsistent. Two consecutive numeric outputs differ by more than 1e-4: [{num1}, {num2}]",
+                        ClickInterface(),
+                    )
+                    raise ValueError
+                return
+
             if isinstance(output1, (float, int)):
                 rmse = compute_rmse([output1], [output2])
                 if rmse > 0.1:
@@ -1566,7 +1589,7 @@ class CheckService:
                     )
                 )
             except ValueError:
-                return _completed_status.append(
+                _completed_status.append(
                     (
                         Checks.MODEL_CONSISTENCY.value,
                         Checks.INCONSISTENCY.value,

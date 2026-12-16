@@ -504,6 +504,14 @@ class RunnerService:
             cmd = " ".join(["ersilia", "-v", "fetch", model_id, *loc])
             self.logger.debug(f"Running fetch command for testing: {cmd}")
             out = run_command(cmd, quiet=True)
+            if out.returncode != 0:
+                # Fetch runs quietly to keep test output clean, so surface the
+                # captured output on failure; otherwise the cause is lost.
+                echo(f"Fetch failed with exit code {out.returncode}.", fg="red")
+                if out.stdout:
+                    echo(out.stdout)
+                if out.stderr:
+                    echo(out.stderr, fg="red")
             return out
 
         self.delete()
