@@ -2,10 +2,7 @@ import importlib
 import sys
 
 from ... import throw_ersilia_exception
-from ...utils.exceptions_utils.setup_exceptions import (
-    GithubCliSetupError,
-    GitLfsSetupError,
-)
+from ...utils.exceptions_utils.setup_exceptions import GithubCliSetupError
 from ...utils.terminal import run_command, run_command_check_output
 
 
@@ -64,72 +61,6 @@ class GithubCliRequirement(object):
         None
         """
         run_command("conda install -c conda-forge gh")
-
-
-class GitLfsRequirement(object):
-    """
-    A class to handle the checking and installation of Git LFS.
-
-    Methods
-    -------
-    is_installed(install_if_necessary=True)
-        Checks if Git LFS is installed.
-    activate()
-        Activates Git LFS.
-    install()
-        Installs Git LFS.
-    """
-
-    def __init__(self):
-        self.name = "git-lfs"
-
-    @throw_ersilia_exception()
-    def is_installed(self, install_if_necessary=True) -> bool:
-        """
-        Checks if Git LFS is installed.
-
-        Parameters
-        ----------
-        install_if_necessary : bool, optional
-            Whether to install Git LFS if it is not installed (default is True).
-
-        Returns
-        -------
-        bool
-            True if Git LFS is installed, False otherwise.
-        """
-        check = run_command_check_output("git-lfs")
-        if check.startswith("git-lfs"):
-            return True
-        else:
-            if install_if_necessary:
-                self.install()
-            else:
-                raise GitLfsSetupError
-
-    def activate(self) -> None:
-        """
-        Activates Git LFS.
-
-        This method runs the Git LFS install command.
-
-        Returns
-        -------
-        None
-        """
-        run_command("git-lfs install")
-
-    def install(self) -> None:
-        """
-        Installs Git LFS.
-
-        This method installs Git LFS using conda.
-
-        Returns
-        -------
-        None
-        """
-        run_command("conda install -c conda-forge git-lfs")
 
 
 class EosvcRequirement(object):

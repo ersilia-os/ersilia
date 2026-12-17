@@ -3,24 +3,6 @@ from .exceptions import ErsiliaError
 # ruff: noqa: D101, D102
 
 
-class GitLfsSetupError(ErsiliaError):
-    def __init__(
-        self,
-    ):
-        self.message = self._get_message()
-        self.hints = self._get_hints()
-        ErsiliaError.__init__(self, self.message, self.hints)
-
-    def _get_message(self):
-        text = "Git LFS is not installed! Git LFS is needed to download large files from our GitHub repositories."
-        return text
-
-    def _get_hints(self):
-        text = "An easy way to install Git LFS is the following Conda command:\n"
-        text += "$ conda install -c conda-forge git-lfs"
-        return text
-
-
 class GithubCliSetupError(ErsiliaError):
     def __init__(
         self,

@@ -7,12 +7,9 @@ import sys
 import tempfile
 import uuid
 import zipfile
-from pathlib import Path
 
 import requests
 
-from ..default import S3_BUCKET_URL
-from ..utils.echo import echo
 from ..utils.logging import make_temp_dir
 from .logging import logger
 from .terminal import run_command
@@ -196,12 +193,11 @@ class GitHubDownloader(object):
         The GitHub token for authentication. Default is None.
     """
 
-    def __init__(self, overwrite, token=None, use_eosvc=False):
+    def __init__(self, overwrite, token=None):
         self.logger = logger
 
         self.overwrite = overwrite
         self.token = token
-        self.use_eosvc = use_eosvc
 
     @staticmethod
     def _repo_url(org, repo):
@@ -228,7 +224,8 @@ class GitHubDownloader(object):
     def _clone_with_git(self, org, repo, destination):
         tmp_folder = os.path.abspath(make_temp_dir(prefix="ersilia-"))
         script = """
-        #Disabling automatic LFS clone (s3 feature) by adding GIT_LFS_SKIP_SMUDGE=1
+        #Older repos may still list files in Git LFS. GIT_LFS_SKIP_SMUDGE=1 keeps
+        #a globally installed git-lfs from pulling them; eosvc downloads them instead.
         cd {0}
         GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/{1}/{2}.git
         mv {2} {3}
@@ -249,13 +246,6 @@ class GitHubDownloader(object):
     def _has_access_json(self, destination):
         return os.path.exists(self._access_json_path(destination))
 
-    def _ensure_git_lfs(self):
-        from ..setup.requirements.git import GitLfsRequirement
-
-        req = GitLfsRequirement()
-        req.is_installed()
-        req.activate()
-
     def _ensure_eosvc(self):
         from ..setup.requirements.git import EosvcRequirement
 
@@ -263,14 +253,12 @@ class GitHubDownloader(object):
         if req.is_installed():
             return True
         self.logger.info(
-            "Installing eosvc in the active Python environment for --from_github fetches."
+            "Installing eosvc in the active Python environment to download model checkpoints."
         )
         if req.ensure_installed():
             self.logger.info("eosvc installed successfully.")
             return True
-        self.logger.warning(
-            "Could not install eosvc automatically. Falling back to Git LFS."
-        )
+        self.logger.warning("Could not install eosvc automatically.")
         return False
 
     def _eosvc_download(self, destination, rel_path):
@@ -286,7 +274,9 @@ class GitHubDownloader(object):
     def _download_large_files_with_eosvc(self, destination):
         downloaded_any = False
         had_error = False
-        for rel_path in ("checkpoints", "fit"):
+        # Only checkpoints are needed to run a model. The fit folder holds
+        # training code and data, so it is not pulled at fetch time.
+        for rel_path in ("checkpoints",):
             result = self._eosvc_download(destination, rel_path)
             if result.returncode == 0:
                 downloaded_any = True
@@ -311,159 +301,24 @@ class GitHubDownloader(object):
 
         return downloaded_any, had_error
 
-    def _list_lfs_files(self, destination):
-        clean_lfs_files_list = []
-        lfs_files = (
-            subprocess.check_output(
-                "cd " + destination + "; git lfs ls-files -l", shell=True
+    def _download_model_artifacts(self, destination):
+        if not self._has_access_json(destination):
+            self.logger.debug(
+                "Model repository does not contain access.json. No large files to download."
             )
-            .decode("utf-8")
-            .splitlines()
-        )
-        for lfs_file in lfs_files:
-            # lfs_file takes a form of:
-            #'7ca8461207e76ded1224f393e7bdb21973b5c6caece2a4e550e6396efe2cf9f7 - model/framework/RAscore/models/XGB_chembl_ecfp_counts/model.pkl'
-            # where " - " separating SHA256 from a filename might also take a form of " * " if the file is already fetched from LFS.
-            # In the next step we replace all the first occurences of " * " with " - " and do the split between the filename and sha256 of the file.
-            file = lfs_file.replace(" * ", " - ", 1).split(" - ", 1)[1]
-            sha256 = lfs_file.replace(" * ", " - ", 1).split(" - ", 1)[0]
-            dic = {"file": file, "sha256": sha256}
-            clean_lfs_files_list.append(dic)
-        return clean_lfs_files_list
-
-    def _download_s3_files(self, filename, repo, destination):
-        file_url = f"{S3_BUCKET_URL}/{repo}/{filename}"
-        local_filename = Path(destination) / filename
-
-        try:
-            response = requests.get(file_url, stream=True)
-            response.raise_for_status()
-
-            total_length = response.headers.get("content-length")
-            total_length = int(total_length) if total_length else None
-
-            local_filename.parent.mkdir(parents=True, exist_ok=True)
-
-            with open(local_filename, "wb") as file:
-                if total_length is None:
-                    # No content-length header, write content directly
-                    file.write(response.content)
-                else:
-                    self._download_large_file(response, file, total_length, filename)
-
-            self.logger.info(
-                f"✅ Successfully downloaded {filename} to {local_filename}"
+            return
+        self.logger.debug("Downloading model artifacts via eosvc")
+        if not self._ensure_eosvc():
+            raise Exception(
+                "eosvc is needed to download model checkpoints but could not be installed."
             )
-        except requests.RequestException as e:
-            self.logger.error(
-                f"❗ Could not download file {filename} from S3 bucket: {file_url}. "
-                "Falling back to Git LFS if available."
-            )
-            self.logger.debug(f"Error details: {e}")
-        except Exception as e:
-            self.logger.error(f"❗ Unexpected error while downloading {filename}: {e}")
-
-    def _download_large_file(self, response, file, total_length, filename):
-        self.logger.info(f"Downloading large file {filename} from S3 bucket.")
-        downloaded = 0
-
-        for chunk in response.iter_content(chunk_size=8192):
-            file.write(chunk)
-            downloaded += len(chunk)
-
-    def _check_large_file_checksum(self, filename, destination):
-        # This function takes filenames and checksums from lfs ls-files
-        # and runs shasum -a 256 on actual files for comparison.
-        expected_sha256 = filename["sha256"]
-        actual_sha256 = (
-            subprocess.check_output(
-                "cd " + destination + "; shasum -a 256 " + filename["file"] + ";",
-                shell=True,
-            )
-            .decode("utf-8")
-            .split()[0]
-        )
-
-        if actual_sha256 == expected_sha256:
-            return None
+        downloaded, had_error = self._download_large_files_with_eosvc(destination)
+        if had_error:
+            raise Exception("Model checkpoints could not be downloaded with eosvc.")
+        if downloaded:
+            self.logger.debug("Model artifacts downloaded via eosvc")
         else:
-            self.logger.error(
-                "❌ Checksum discrepancy in file {0}: expected {1}, actual {2}".format(
-                    filename["file"], expected_sha256, actual_sha256
-                )
-            )
-            return filename
-
-    def _git_lfs(self, destination, filename):
-        # This function is run for all the files that were
-        # not downloaded from an S3 bucket or have unexpected sha256 value.
-        self.logger.debug("⏳ Trying LFS clone for file {0}".format(filename))
-        script = "cd {0}; git lfs pull --include {1}".format(destination, filename)
-        tmp_folder = make_temp_dir(prefix="ersilia-")
-        run_file = os.path.join(tmp_folder, "run_lfs.sh")
-        with open(run_file, "w") as f:
-            f.write(script)
-        run_command("bash {0}".format(run_file))
-        self.logger.success("✅")
-
-    def _download_large_files(self, repo, destination):
-        # This function downloads large files (as listed in .gitattributes).
-        # T:
-        # 1. gets the list of files to download from git lfs ls-files command.
-        # 2. Tries to download listed files from S3 bucket.
-        # 3. Checks sha256 for downloaded and existing files.
-        # 4. If there's a discrepancy, tries to fetch only files in question
-        # from git lfs.
-
-        self._ensure_git_lfs()
-        # Ad 1. List all LFS files.
-        lfs_files_list = self._list_lfs_files(destination)
-        files_with_incorrect_shasum = []
-        # Download large files
-        for filename in lfs_files_list:
-            # Ad 2. Download file after file from lfs_files_list (list of dictionaries)
-            self._download_s3_files(filename["file"], repo, destination)
-            # Ad 3. Checks sha256 for downloaded and existing files.
-            sha_check_result = self._check_large_file_checksum(filename, destination)
-            # Ad 3. Add files with unexpected checksum to sha_check_result list.
-            if sha_check_result is not None:
-                files_with_incorrect_shasum.append(sha_check_result)
-        # Ad 4. If there's a discrepancy, tries to fetch only conflicting files from LFS
-        if files_with_incorrect_shasum:
-            for files in files_with_incorrect_shasum:
-                self._git_lfs(destination, files["file"])
-        self.logger.info("🚀 Model starting...")
-
-    def _download_model_artifacts(self, repo, destination):
-        if self.use_eosvc:
-            if self._has_access_json(destination):
-                self.logger.debug("Downloading model artifacts via eosvc")
-                if self._ensure_eosvc():
-                    downloaded, had_error = self._download_large_files_with_eosvc(
-                        destination
-                    )
-                    if downloaded:
-                        self.logger.debug("Model artifacts downloaded via eosvc")
-                        return
-                    if had_error:
-                        echo(
-                            "Some model files could not be downloaded. Retrying another way.",
-                            fg="yellow",
-                        )
-                    else:
-                        self.logger.debug(
-                            "eosvc found no artifacts to download. Falling back to Git LFS."
-                        )
-                else:
-                    self.logger.warning(
-                        "Could not install eosvc automatically. Falling back to Git LFS."
-                    )
-            else:
-                self.logger.debug(
-                    "Model repository does not contain access.json. Using Git LFS."
-                )
-
-        self._download_large_files(repo, destination)
+            self.logger.debug("eosvc found no artifacts to download.")
 
     def clone(self, org, repo, destination, ungit=False):
         """
@@ -489,7 +344,7 @@ class GitHubDownloader(object):
         if not is_done:
             raise Exception("Download from {0}/{1} did not work".format(org, repo))
 
-        self._download_model_artifacts(repo, destination)
+        self._download_model_artifacts(destination)
 
         if ungit:
             self._ungit(destination)

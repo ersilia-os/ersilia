@@ -74,7 +74,6 @@ class ModelFetcherFromFastAPI(ErsiliaBase):
         sc = SetupChecker(
             model_id=self.model_id,
             config_json=self.config_json,
-            force_from_github=self.force_from_github,
         )
         sc.check()
 
