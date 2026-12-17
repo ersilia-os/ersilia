@@ -309,27 +309,6 @@
 <span class="c1"># ruff: noqa: D101, D102</span>
 
 
-<div class="viewcode-block" id="GitLfsSetupError">
-<a class="viewcode-back" href="../../../../source/autodoc/ersilia.utils.exceptions_utils.html#ersilia.utils.exceptions_utils.setup_exceptions.GitLfsSetupError">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">GitLfsSetupError</span><span class="p">(</span><span class="n">ErsiliaError</span><span class="p">):</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span>
-    <span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">message</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_message</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">hints</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_hints</span><span class="p">()</span>
-        <span class="n">ErsiliaError</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">message</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">hints</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_get_message</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="n">text</span> <span class="o">=</span> <span class="s2">"Git LFS is not installed! Git LFS is needed to download large files from our GitHub repositories."</span>
-        <span class="k">return</span> <span class="n">text</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_get_hints</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="n">text</span> <span class="o">=</span> <span class="s2">"An easy way to install Git LFS is the following Conda command:</span><span class="se">\n</span><span class="s2">"</span>
-        <span class="n">text</span> <span class="o">+=</span> <span class="s2">"$ conda install -c conda-forge git-lfs"</span>
-        <span class="k">return</span> <span class="n">text</span></div>
-
-
-
 <div class="viewcode-block" id="GithubCliSetupError">
 <a class="viewcode-back" href="../../../../source/autodoc/ersilia.utils.exceptions_utils.html#ersilia.utils.exceptions_utils.setup_exceptions.GithubCliSetupError">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">GithubCliSetupError</span><span class="p">(</span><span class="n">ErsiliaError</span><span class="p">):</span>

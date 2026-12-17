@@ -308,10 +308,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">...</span><span class="w"> </span><span class="kn">import</span> <span class="n">throw_ersilia_exception</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">...utils.exceptions_utils.setup_exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">GithubCliSetupError</span><span class="p">,</span>
-    <span class="n">GitLfsSetupError</span><span class="p">,</span>
-<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">...utils.exceptions_utils.setup_exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">GithubCliSetupError</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">...utils.terminal</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_command</span><span class="p">,</span> <span class="n">run_command_check_output</span>
 
 
@@ -377,84 +374,6 @@
 <span class="sd">        None</span>
 <span class="sd">        """</span>
         <span class="n">run_command</span><span class="p">(</span><span class="s2">"conda install -c conda-forge gh"</span><span class="p">)</span></div>
-</div>
-
-
-
-<div class="viewcode-block" id="GitLfsRequirement">
-<a class="viewcode-back" href="../../../../source/autodoc/ersilia.setup.requirements.html#ersilia.setup.requirements.git.GitLfsRequirement">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">GitLfsRequirement</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    A class to handle the checking and installation of Git LFS.</span>
-
-<span class="sd">    Methods</span>
-<span class="sd">    -------</span>
-<span class="sd">    is_installed(install_if_necessary=True)</span>
-<span class="sd">        Checks if Git LFS is installed.</span>
-<span class="sd">    activate()</span>
-<span class="sd">        Activates Git LFS.</span>
-<span class="sd">    install()</span>
-<span class="sd">        Installs Git LFS.</span>
-<span class="sd">    """</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="s2">"git-lfs"</span>
-
-<div class="viewcode-block" id="GitLfsRequirement.is_installed">
-<a class="viewcode-back" href="../../../../source/autodoc/ersilia.setup.requirements.html#ersilia.setup.requirements.git.GitLfsRequirement.is_installed">[docs]</a>
-    <span class="nd">@throw_ersilia_exception</span><span class="p">()</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">is_installed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">install_if_necessary</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Checks if Git LFS is installed.</span>
-
-<span class="sd">        Parameters</span>
-<span class="sd">        ----------</span>
-<span class="sd">        install_if_necessary : bool, optional</span>
-<span class="sd">            Whether to install Git LFS if it is not installed (default is True).</span>
-
-<span class="sd">        Returns</span>
-<span class="sd">        -------</span>
-<span class="sd">        bool</span>
-<span class="sd">            True if Git LFS is installed, False otherwise.</span>
-<span class="sd">        """</span>
-        <span class="n">check</span> <span class="o">=</span> <span class="n">run_command_check_output</span><span class="p">(</span><span class="s2">"git-lfs"</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">check</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"git-lfs"</span><span class="p">):</span>
-            <span class="k">return</span> <span class="kc">True</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">install_if_necessary</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">install</span><span class="p">()</span>
-            <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="n">GitLfsSetupError</span></div>
-
-
-<div class="viewcode-block" id="GitLfsRequirement.activate">
-<a class="viewcode-back" href="../../../../source/autodoc/ersilia.setup.requirements.html#ersilia.setup.requirements.git.GitLfsRequirement.activate">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">activate</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Activates Git LFS.</span>
-
-<span class="sd">        This method runs the Git LFS install command.</span>
-
-<span class="sd">        Returns</span>
-<span class="sd">        -------</span>
-<span class="sd">        None</span>
-<span class="sd">        """</span>
-        <span class="n">run_command</span><span class="p">(</span><span class="s2">"git-lfs install"</span><span class="p">)</span></div>
-
-
-<div class="viewcode-block" id="GitLfsRequirement.install">
-<a class="viewcode-back" href="../../../../source/autodoc/ersilia.setup.requirements.html#ersilia.setup.requirements.git.GitLfsRequirement.install">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">install</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Installs Git LFS.</span>
-
-<span class="sd">        This method installs Git LFS using conda.</span>
-
-<span class="sd">        Returns</span>
-<span class="sd">        -------</span>
-<span class="sd">        None</span>
-<span class="sd">        """</span>
-        <span class="n">run_command</span><span class="p">(</span><span class="s2">"conda install -c conda-forge git-lfs"</span><span class="p">)</span></div>
 </div>
 
 

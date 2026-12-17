@@ -364,9 +364,9 @@
     <span class="nb">print</span><span class="p">(</span><span class="s2">"PYTHON:"</span><span class="p">,</span> <span class="n">session</span><span class="o">.</span><span class="n">env</span><span class="p">[</span><span class="s2">"PYTHON"</span><span class="p">])</span>
     <span class="nb">print</span><span class="p">(</span><span class="s2">"CONDA_PREFIX:"</span><span class="p">,</span> <span class="n">session</span><span class="o">.</span><span class="n">env</span><span class="p">[</span><span class="s2">"CONDA_PREFIX"</span><span class="p">])</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="n">session</span><span class="o">.</span><span class="n">conda_install</span><span class="p">(</span><span class="s2">"git"</span><span class="p">,</span> <span class="s2">"git-lfs"</span><span class="p">)</span>
+        <span class="n">session</span><span class="o">.</span><span class="n">conda_install</span><span class="p">(</span><span class="s2">"git"</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">AttributeError</span><span class="p">:</span>
-        <span class="n">session</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"conda"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-y"</span><span class="p">,</span> <span class="s2">"git"</span><span class="p">,</span> <span class="s2">"git-lfs"</span><span class="p">,</span> <span class="n">external</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">session</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="s2">"conda"</span><span class="p">,</span> <span class="s2">"install"</span><span class="p">,</span> <span class="s2">"-y"</span><span class="p">,</span> <span class="s2">"git"</span><span class="p">,</span> <span class="n">external</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
 <span class="c1">#     run(</span>
 <span class="c1">#     session,</span>
