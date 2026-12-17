@@ -52,9 +52,9 @@ def test_model_image(session):
     print("PYTHON:", session.env["PYTHON"])
     print("CONDA_PREFIX:", session.env["CONDA_PREFIX"])
     try:
-        session.conda_install("git", "git-lfs")
+        session.conda_install("git")
     except AttributeError:
-        session.run("conda", "install", "-y", "git", "git-lfs", external=True)
+        session.run("conda", "install", "-y", "git", external=True)
 
 #     run(
 #     session,
