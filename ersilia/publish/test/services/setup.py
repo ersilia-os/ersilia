@@ -66,7 +66,6 @@ class SetupService:
         self.overwrite = self._handle_overwrite()
         self.github_down = GitHubDownloader(
             overwrite=self.overwrite,
-            use_eosvc=self.from_github,
         )
         self.s3_down = S3Downloader()
         self.conda = SimpleConda()
