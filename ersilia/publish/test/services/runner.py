@@ -235,7 +235,7 @@ def _compare_outputs(bsh_data, ers_data, is_similar: Callable):
         Status rows ``(name, detail, status)`` for the test report.
     """
     failed = str(STATUS_CONFIGS.FAILED)
-    if not bsh_data or not ers_data:
+    if not bsh_data or not ers_data or len(bsh_data) != len(ers_data):
         msg = (
             f"Cannot compare outputs: bash output has {len(bsh_data)} rows, "
             f"ersilia output has {len(ers_data)} rows"

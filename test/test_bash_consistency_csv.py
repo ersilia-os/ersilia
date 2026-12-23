@@ -123,6 +123,18 @@ def test_empty_output_fails(bsh, ers):
     assert "Cannot compare outputs" in status[0][1]
 
 
+@pytest.mark.parametrize("extra_on_bash", [True, False])
+def test_different_row_counts_fail(extra_on_bash):
+    bsh = [{"score": 0.5}]
+    ers = [{"score": 0.5}]
+    (bsh if extra_on_bash else ers).append({"score": 1.0})
+    status = _compare_outputs(bsh, ers, _exact)
+    assert len(status) == 1
+    assert status[0][2] == FAILED
+    assert f"bash output has {len(bsh)} rows" in status[0][1]
+    assert f"ersilia output has {len(ers)} rows" in status[0][1]
+
+
 def test_no_shared_columns_fails():
     status = _compare_outputs([{"a": 1}], [{"b": 1}], _exact)
     assert status[0][2] == FAILED
