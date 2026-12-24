@@ -58,3 +58,8 @@ def test_write_information_to_file(readme_metadata, valid_data):
         assert "Identifiers" in content
     
     os.remove(test_file_path)
+
+def test_image_size_can_be_reset_to_none(valid_data):
+    valid_data.image_size = 100
+    valid_data.image_size = None
+    assert valid_data.image_size is None

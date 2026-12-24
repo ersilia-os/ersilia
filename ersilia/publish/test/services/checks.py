@@ -731,12 +731,15 @@ class CheckService:
         elif inp_type == "csv":
             with open(inp_data, "r") as f:
                 reader = csv.DictReader(f)
-                return [
-                    row[key]
-                    for row in reader
-                    for key in ("input", "smiles")
-                    if key in row
-                ]
+                data_list = []
+                for row in reader:
+                    # A file can hold both columns; take one value per row, so
+                    # the list stays comparable with the model's output rows.
+                    for key in ("input", "smiles"):
+                        if key in row:
+                            data_list.append(row[key])
+                            break
+                return data_list
         else:
             raise ValueError(f"Unsupported input type: {inp_type}")
 
@@ -1077,7 +1080,7 @@ class CheckService:
                     if v1 != v2:
                         mismatches.append((i, j, v1, v2))
 
-        half_cut = len(rows1[0]) // 2
+        half_cut = len(rows1[0]) // 2 if rows1 else 0
         if mismatches:
             if len(mismatches) >= half_cut:
                 return [
@@ -1095,7 +1098,11 @@ class CheckService:
         missing = []
         with open(path, newline="") as f:
             reader = csv.reader(f)
+            next(reader, None)
             for i, row in enumerate(reader):
+                if len(row) <= 2:
+                    missing.append((i, 3))
+                    continue
                 val = row[2]
                 if self._is_invalid_value(val):
                     missing.append((i, 3))
@@ -1107,9 +1114,9 @@ class CheckService:
         total_rows = 0
         with open(path, newline="", encoding="utf-8") as f:
             reader = csv.reader(f)
-            next(reader)
+            header = next(reader, []) or []
             missing_cols = []
-            for i, row in enumerate(reader):
+            for row in reader:
                 total_rows += 1
                 vals = row[col_index:]
                 num_missing = 0
@@ -1117,7 +1124,18 @@ class CheckService:
                     if self._is_invalid_value(val):
                         num_missing += 1
                 missing_cols += [num_missing]
-            total_cols = len(row) - 2
+            # The header gives the column count, so a file with no data rows
+            # does not raise and does not depend on the last row read.
+            total_cols = len(header) - col_index
+
+        if total_rows == 0:
+            return [
+                (
+                    Checks.EMPTY_COLUMNS,
+                    "No output rows to check",
+                    str(STATUS_CONFIGS.FAILED),
+                )
+            ]
 
         fully_empty_rows = [
             i for i, val in enumerate(missing_cols) if val == total_cols
