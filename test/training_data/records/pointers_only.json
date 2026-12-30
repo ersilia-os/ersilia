@@ -1,0 +1,31 @@
+{
+  "eos_id": "eos2a9n",
+  "slug": "chembl-similarity",
+  "task": "Sampling",
+  "subtask": "Similarity search",
+  "status": "pointers_only",
+  "caveat": "Nothing is trained. The search runs on a remote server that does not say which release it holds.",
+  "licence_note": "ChEMBL is CC BY-SA 3.0.",
+  "label_origin": "none",
+  "negatives": "none",
+  "training_subset": "none",
+  "data_match": "none",
+  "libraries": [
+    {
+      "name": "chembl-remote",
+      "status": "pointer",
+      "dataset_role": "search-library",
+      "dataset": "ChEMBL, as held by a remote server (release not stated)",
+      "label_type": "none",
+      "reason_code": "remote_service",
+      "reason": "The library is searched on a remote server and is not part of the model.",
+      "dataset_url": "https://ftp.ebi.ac.uk/pub/databases/chembl/ChEMBLdb/releases/",
+      "data_license": "CC-BY-SA-3.0",
+      "data_license_source": "https://chembl.gitbook.io/chembl-interface-documentation/about",
+      "data_license_basis": "database-terms",
+      "evidence": "The model code queries a remote server.",
+      "confidence": "medium",
+      "note": "The server searches with a substructure fingerprint."
+    }
+  ]
+}

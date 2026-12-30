@@ -1,0 +1,36 @@
+{
+  "eos_id": "eos5505",
+  "slug": "ncats-rlm",
+  "task": "Annotation",
+  "subtask": "Activity prediction",
+  "status": "partial",
+  "caveat": "Only the public part of the training data is stored; the rest was never released.",
+  "licence_note": "Licence values are copied from the October record and are under review.",
+  "label_origin": "measured",
+  "negatives": "measured",
+  "training_subset": "public_only",
+  "n_trained": 17612,
+  "data_match": "close",
+  "endpoints": [
+    {
+      "name": "rlm_proba1",
+      "status": "extracted",
+      "file": "data/rlm_proba1.csv",
+      "sha256": "04107147ddb2357d1620dd1e04099f67ef85c95fe28993c4f814df558d9b8eae",
+      "n_rows": 2531,
+      "n_positives": 1777,
+      "label_type": "binary",
+      "label_rule": "1 = unstable, half-life < 30 min in rat liver microsomes, 0 = stable",
+      "n_excluded": 0,
+      "n_dropped": 0,
+      "n_unparseable_smiles": 0,
+      "source": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/assay/aid/1508591/CSV",
+      "data_license": "CC0-1.0",
+      "data_license_source": "https://opendata.ncats.nih.gov/",
+      "data_license_basis": "database-terms",
+      "evidence": "The checkpoint gives the size of the training set.",
+      "note": "Public subset only.",
+      "confidence": "high"
+    }
+  ]
+}
