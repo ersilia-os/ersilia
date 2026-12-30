@@ -80,8 +80,9 @@
       "$ref": "#/$defs/training_subset"
     },
     "n_trained": {
-      "description": "Rows that trained the weights, when training_subset is train_split, public_only or superset.",
-      "$ref": "#/$defs/count"
+      "description": "Rows that trained the weights, when training_subset is train_split, public_only or superset; null when the number was never published.",
+      "type": ["integer", "null"],
+      "minimum": 0
     },
     "data_match": {
       "description": "Whether the stored data is the data the model saw in the final training step.",

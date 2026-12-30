@@ -303,6 +303,11 @@ def test_n_trained_may_sit_on_the_endpoints():
     assert td.check_training_data(broken_record(EXTRACTED, move)) == []
 
 
+def test_n_trained_may_be_null_when_unknown():
+    record = broken_record(EXTRACTED, lambda r: r.update(n_trained=None))
+    assert td.check_training_data(record) == []
+
+
 def test_n_compounds_may_be_null():
     record = broken_record(STORED, lambda r: library(r, 1).update(n_compounds=None))
     assert td.check_training_data(record) == []
