@@ -1,0 +1,688 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/ersilia-os/ersilia/master/ersilia/hub/content/metadata/training_data.schema.json",
+  "title": "Training data record of an Ersilia model",
+  "description": "Layout of model/framework/fit/training_data/training_data.json, the record of the data a model was trained on. This file is the one list of keys and values; other tools read it. A key that does not apply is left out, not written as null (n_compounds is the only exception). A count that applies but is zero is written as 0. Rules that compare several keys or entries, such as n_positives not above n_rows, are checked by ersilia.hub.content.training_data.",
+  "$comment": "The keys migration, approvals and ml_task were removed from the layout in December 2026, so they are now unknown keys. Allowed values are written as oneOf lists of const and description, so that the documentation can be generated from this file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eos_id",
+    "slug",
+    "task",
+    "subtask",
+    "status",
+    "label_origin",
+    "negatives",
+    "training_subset",
+    "data_match"
+  ],
+  "properties": {
+    "eos_id": {
+      "$ref": "#/$defs/eos_id"
+    },
+    "slug": {
+      "description": "Model slug, as in metadata.yml: lowercase words joined by hyphens.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "task": {
+      "description": "Model task, as in metadata.yml. It decides whether the data is listed in endpoints or in libraries.",
+      "oneOf": [
+        {"const": "Annotation", "description": "one value per output column for each molecule; the data is listed in endpoints"},
+        {"const": "Representation", "description": "a vector or embedding for each molecule; the data is listed in libraries"},
+        {"const": "Sampling", "description": "molecules generated or searched for each input; the data is listed in libraries"}
+      ]
+    },
+    "subtask": {
+      "description": "Model subtask, as in metadata.yml; the values are those of metadata/subtask.txt.",
+      "enum": [
+        "Featurization",
+        "Projection",
+        "Property calculation or prediction",
+        "Activity prediction",
+        "Similarity search",
+        "Generation"
+      ]
+    },
+    "status": {
+      "description": "Status of the whole record.",
+      "oneOf": [
+        {"const": "extracted", "description": "the training data is stored"},
+        {"const": "partial", "description": "some data is stored, the rest is recorded without a file"},
+        {"const": "pointers_only", "description": "public datasets are recorded as pointers; nothing is stored"},
+        {"const": "no_training_set", "description": "the model is rule-based or deterministic; nothing was fitted"},
+        {"const": "unreleased", "description": "the model was fitted on data the authors never published"},
+        {"const": "confidential", "description": "the owner of the data withholds it; the public record stores no files"},
+        {"const": "shape_mismatch", "description": "the task of the model is not one value per molecule"}
+      ]
+    },
+    "caveat": {
+      "description": "The one warning a user should read first, in 300 characters or fewer; details go in the entry keys.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "licence_note": {
+      "description": "Free text on the licence, such as where the structures come from; the licence values are in each entry.",
+      "$ref": "#/$defs/text"
+    },
+    "label_origin": {
+      "description": "Where the labels of the final training step come from.",
+      "$ref": "#/$defs/label_origin"
+    },
+    "negatives": {
+      "description": "Where the negatives of the final training step come from.",
+      "$ref": "#/$defs/negatives"
+    },
+    "training_subset": {
+      "description": "Which rows trained the weights in the final training step.",
+      "$ref": "#/$defs/training_subset"
+    },
+    "n_trained": {
+      "description": "Rows that trained the weights, when training_subset is train_split, public_only or superset.",
+      "$ref": "#/$defs/count"
+    },
+    "data_match": {
+      "description": "Whether the stored data is the data the model saw in the final training step.",
+      "$ref": "#/$defs/data_match"
+    },
+    "endpoints": {
+      "description": "Annotation models only: one entry per output column of run_columns.csv, in the same order; an output with no data still has an entry, which says why.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/endpoint"
+      }
+    },
+    "libraries": {
+      "description": "One entry per dataset the model depends on, such as a pretraining corpus, a reference set or a library it searches; an Annotation model lists here only tables that trained several outputs at once.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/library"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["task"],
+        "properties": {"task": {"const": "Annotation"}}
+      },
+      "then": {
+        "required": ["endpoints"]
+      }
+    },
+    {
+      "if": {
+        "required": ["task"],
+        "properties": {"task": {"enum": ["Representation", "Sampling"]}}
+      },
+      "then": {
+        "required": ["libraries"],
+        "properties": {
+          "endpoints": false,
+          "libraries": {"minItems": 1}
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "url": {
+      "description": "A web address that starts with http:// or https://, with no spaces.",
+      "type": "string",
+      "pattern": "^https?://\\S+$"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "eos_id": {
+      "description": "Model identifier, as in metadata.yml: eos, a digit from 1 to 9 and three lowercase letters or digits.",
+      "type": "string",
+      "pattern": "^eos[1-9][a-z0-9]{3}$"
+    },
+    "label_origin": {
+      "oneOf": [
+        {"const": "measured", "description": "measured in an experiment"},
+        {"const": "predicted", "description": "predicted by another model"},
+        {"const": "computed", "description": "computed with software, such as a simulation, a quantum-chemical calculation or a route search"},
+        {"const": "vote", "description": "votes of people, such as a survey of chemists"},
+        {"const": "membership", "description": "membership of a list or a class, such as approved drugs"},
+        {"const": "proxy", "description": "a related property that stands in for the one the model predicts"},
+        {"const": "none", "description": "the data has no labels"}
+      ]
+    },
+    "negatives": {
+      "oneOf": [
+        {"const": "measured", "description": "obtained in the same way as the positives and found negative, for example tested and found inactive"},
+        {"const": "borrowed", "description": "real molecules from another collection, assumed negative but never tested"},
+        {"const": "unlabelled", "description": "from the same collection, but not listed for that label"},
+        {"const": "synthetic", "description": "generated by a computer"},
+        {"const": "none", "description": "regression data, or data without labels"}
+      ]
+    },
+    "training_subset": {
+      "oneOf": [
+        {"const": "full", "description": "every stored row trained the weights"},
+        {"const": "train_split", "description": "only the training split of the stored data trained the weights; n_trained gives its size"},
+        {"const": "public_only", "description": "only the public part of the training data is stored; n_trained gives how many rows trained the weights"},
+        {"const": "superset", "description": "the stored file has more rows than the model was trained on; n_trained gives how many"},
+        {"const": "none", "description": "no training data is stored"}
+      ]
+    },
+    "data_match": {
+      "oneOf": [
+        {"const": "exact", "description": "the stored data is the data the model saw"},
+        {"const": "close", "description": "same source, another version or cleaning"},
+        {"const": "stand_in", "description": "a substitute"},
+        {"const": "not_reproduced", "description": "the stored data does not reproduce the paper"},
+        {"const": "none", "description": "no training data is stored"}
+      ]
+    },
+    "file": {
+      "description": "Path of the data file, relative to training_data/ and inside data/, for example data/activity.csv; the file itself is stored with eosvc.",
+      "type": "string",
+      "pattern": "^data/.+"
+    },
+    "sha256": {
+      "description": "SHA-256 of the whole data file, as 64 lowercase hexadecimal characters, written right after file; eosvc stores the same value on the uploaded file.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "n_rows": {
+      "description": "Rows in the data file.",
+      "$ref": "#/$defs/count"
+    },
+    "n_positives": {
+      "description": "Rows labelled 1, for binary or binarised data only.",
+      "$ref": "#/$defs/count"
+    },
+    "n_excluded": {
+      "description": "Empty cells of a sparse multi-task table, which are not stored.",
+      "$ref": "#/$defs/count"
+    },
+    "n_dropped": {
+      "description": "Rows lost while building the labels: rows the source marks as unmeasured, deleted repeats and rows between two cut-offs.",
+      "$ref": "#/$defs/count"
+    },
+    "n_unparseable_smiles": {
+      "description": "SMILES in the file that RDKit cannot read; they are kept, and the count depends on the RDKit version.",
+      "$ref": "#/$defs/count"
+    },
+    "label_type": {
+      "description": "Kind of labels in the data.",
+      "oneOf": [
+        {"const": "binary", "description": "the source publishes 0/1 labels"},
+        {"const": "binarised", "description": "a cut was applied to continuous values"},
+        {"const": "continuous", "description": "continuous values, such as a regression target"},
+        {"const": "multiclass", "description": "more than two classes"},
+        {"const": "none", "description": "the data has no labels"}
+      ]
+    },
+    "label_rule": {
+      "description": "The cut or the class definition, such as viability < 90% at 10 uM; for continuous values, the quantity and unit.",
+      "$ref": "#/$defs/text"
+    },
+    "cut_chosen_by": {
+      "description": "Who chose the cut, for binarised data and for multiclass data made by cutting continuous values.",
+      "oneOf": [
+        {"const": "authors", "description": "the authors chose the cut"},
+        {"const": "ersilia", "description": "Ersilia chose the cut"},
+        {"const": "unknown", "description": "who chose the cut is not known"}
+      ]
+    },
+    "source": {
+      "description": "The exact file the data was copied from.",
+      "$ref": "#/$defs/text"
+    },
+    "source_key": {
+      "description": "The column, sheet, assay or dataset inside the source.",
+      "$ref": "#/$defs/text"
+    },
+    "dataset_url": {
+      "description": "Web page of the dataset, when it differs from source, or where to get the data when it is not stored.",
+      "$ref": "#/$defs/url"
+    },
+    "reason_code": {
+      "description": "Why the entry has no file of its own, as a short code; reason explains it.",
+      "oneOf": [
+        {"const": "formula", "description": "the output is computed with a formula"},
+        {"const": "rules", "description": "fixed rules or patterns; nothing was fitted"},
+        {"const": "derived", "description": "computed from another output, with no labels of its own"},
+        {"const": "uncertainty", "description": "an uncertainty estimate of a trained output"},
+        {"const": "domain", "description": "an applicability-domain score"},
+        {"const": "aggregate", "description": "combined from several outputs or components of the model"},
+        {"const": "too_large", "description": "a library that really cannot be stored, decided case by case; reason gives its size (libraries only)"},
+        {"const": "remote_service", "description": "the model searches the library on a live server when it runs"},
+        {"const": "not_released", "description": "the authors never published their exact data, or the release they used is no longer online"},
+        {"const": "commercial", "description": "commercial data, such as a vendor catalogue, that is not stored"},
+        {"const": "confidential", "description": "the owner of the data withholds it"},
+        {"const": "in_checkpoints", "description": "the data already ships with the model, in model/checkpoints/"},
+        {"const": "not_yet_stored", "description": "the data can be stored but has not been collected yet"},
+        {"const": "public_dataset", "description": "any other public dataset that is linked instead of stored (libraries only)"}
+      ]
+    },
+    "reason": {
+      "description": "Plain explanation that goes with reason_code, or of why the entry is recorded this way.",
+      "$ref": "#/$defs/text"
+    },
+    "copied_from": {
+      "description": "Identifier of another model whose record this entry repeats.",
+      "$ref": "#/$defs/eos_id"
+    },
+    "data_license": {
+      "description": "Licence of the data, not of the code: an SPDX identifier or expression (such as CC-BY-SA-3.0 AND CC0-1.0), a LicenseRef- name, or NOASSERTION when no terms could be established.",
+      "type": "string",
+      "pattern": "^\\(*[A-Za-z0-9][A-Za-z0-9.+:-]*\\)*( (AND|OR|WITH) \\(*[A-Za-z0-9][A-Za-z0-9.+:-]*\\)*)*$"
+    },
+    "data_license_source": {
+      "description": "Web address where the licence was read, needed for every licence other than NOASSERTION.",
+      "type": "string",
+      "pattern": "^https?://\\S+"
+    },
+    "data_license_basis": {
+      "description": "Where the licence comes from.",
+      "oneOf": [
+        {"const": "database-terms", "description": "terms of use of the source database"},
+        {"const": "paper-license", "description": "licence of the article whose supplement holds the data"},
+        {"const": "deposit-metadata", "description": "licence field of the data deposit, such as Zenodo or figshare"},
+        {"const": "repo-license", "description": "LICENSE file of a code repository that holds a copy of the data; a weak basis"},
+        {"const": "inferred", "description": "inferred, not stated by the owner of the data"},
+        {"const": "unrecorded", "description": "no licence statement was found"}
+      ]
+    },
+    "evidence": {
+      "description": "Where the facts of the entry were read.",
+      "$ref": "#/$defs/text"
+    },
+    "confidence": {
+      "description": "How sure the facts of the entry are.",
+      "oneOf": [
+        {"const": "high", "description": "the facts were read in the code or the paper"},
+        {"const": "medium", "description": "the facts were inferred from a README or a related source"}
+      ]
+    },
+    "note": {
+      "description": "Anything else a reader should know about the entry, such as a test set that is not training data.",
+      "$ref": "#/$defs/text"
+    },
+    "licence_rule": {
+      "if": {
+        "required": ["data_license"],
+        "properties": {"data_license": {"not": {"const": "NOASSERTION"}}}
+      },
+      "then": {
+        "required": ["data_license_source"]
+      }
+    },
+    "label_rules": {
+      "allOf": [
+        {
+          "if": {
+            "required": ["label_type"],
+            "properties": {"label_type": {"enum": ["continuous", "multiclass", "none"]}}
+          },
+          "then": {
+            "properties": {"n_positives": false}
+          }
+        },
+        {
+          "if": {
+            "required": ["label_type"],
+            "properties": {"label_type": {"enum": ["binary", "continuous", "none"]}}
+          },
+          "then": {
+            "properties": {"cut_chosen_by": false}
+          }
+        }
+      ]
+    },
+    "endpoint": {
+      "description": "One output column of an Annotation model and the data that trained it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "status"],
+      "properties": {
+        "name": {
+          "description": "Output column, as in run_columns.csv.",
+          "$ref": "#/$defs/text"
+        },
+        "status": {
+          "description": "Whether the training data of the output is stored, and if not, why.",
+          "oneOf": [
+            {"const": "extracted", "description": "the training data of the output is stored"},
+            {"const": "renamed", "description": "stored; the output column has another name in the source, given in source_key"},
+            {"const": "shared_fit", "description": "several outputs were fitted together on one stored table"},
+            {"const": "derived", "description": "the output has no labels of its own, such as a count or a percentile of another output"},
+            {"const": "auxiliary", "description": "the output has no labels of its own, such as an uncertainty or a domain score of a trained output"},
+            {"const": "no_training_set", "description": "the output is a formula or a rule"},
+            {"const": "unreleased", "description": "the data was never published"},
+            {"const": "confidential", "description": "the owner of the data withholds it"},
+            {"const": "missing", "description": "the data should exist but was not found"},
+            {"const": "shape_mismatch", "description": "the output is not one value per molecule"}
+          ]
+        },
+        "file": {"$ref": "#/$defs/file"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "n_rows": {"$ref": "#/$defs/n_rows"},
+        "n_positives": {"$ref": "#/$defs/n_positives"},
+        "label_type": {"$ref": "#/$defs/label_type"},
+        "label_rule": {"$ref": "#/$defs/label_rule"},
+        "cut_chosen_by": {"$ref": "#/$defs/cut_chosen_by"},
+        "n_excluded": {"$ref": "#/$defs/n_excluded"},
+        "n_dropped": {"$ref": "#/$defs/n_dropped"},
+        "n_unparseable_smiles": {"$ref": "#/$defs/n_unparseable_smiles"},
+        "n_trained": {
+          "description": "Rows that trained this output, only when the outputs were trained on different numbers of rows.",
+          "$ref": "#/$defs/count"
+        },
+        "source": {"$ref": "#/$defs/source"},
+        "source_key": {"$ref": "#/$defs/source_key"},
+        "dataset_url": {"$ref": "#/$defs/dataset_url"},
+        "reason_code": {
+          "description": "Why the output has no file of its own, as a short code; too_large and public_dataset are for libraries only.",
+          "$ref": "#/$defs/reason_code",
+          "not": {"enum": ["too_large", "public_dataset"]}
+        },
+        "reason": {"$ref": "#/$defs/reason"},
+        "copied_from": {"$ref": "#/$defs/copied_from"},
+        "former_name": {
+          "description": "Earlier name of an output that was renamed.",
+          "$ref": "#/$defs/text"
+        },
+        "negatives": {
+          "description": "Only when this output differs from the record value.",
+          "$ref": "#/$defs/negatives"
+        },
+        "training_subset": {
+          "description": "Only when this output differs from the record value.",
+          "$ref": "#/$defs/training_subset"
+        },
+        "data_match": {
+          "description": "Only when this output differs from the record value.",
+          "$ref": "#/$defs/data_match"
+        },
+        "data_license": {"$ref": "#/$defs/data_license"},
+        "data_license_source": {"$ref": "#/$defs/data_license_source"},
+        "data_license_basis": {"$ref": "#/$defs/data_license_basis"},
+        "evidence": {"$ref": "#/$defs/evidence"},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "note": {"$ref": "#/$defs/note"}
+      },
+      "dependentRequired": {
+        "file": ["sha256", "data_license", "data_license_basis"],
+        "sha256": ["file"],
+        "n_rows": ["file"],
+        "n_positives": ["file"],
+        "n_excluded": ["file"],
+        "n_dropped": ["file"],
+        "n_unparseable_smiles": ["file"],
+        "data_license": ["data_license_basis"],
+        "data_license_basis": ["data_license"],
+        "data_license_source": ["data_license"]
+      },
+      "allOf": [
+        {"$ref": "#/$defs/licence_rule"},
+        {"$ref": "#/$defs/label_rules"},
+        {
+          "if": {
+            "required": ["status"],
+            "properties": {"status": {"enum": ["extracted", "renamed"]}}
+          },
+          "then": {
+            "required": ["file", "n_rows", "label_type", "n_excluded", "n_dropped", "source"]
+          }
+        },
+        {
+          "if": {
+            "required": ["status"],
+            "properties": {"status": {"const": "renamed"}}
+          },
+          "then": {
+            "required": ["source_key"]
+          }
+        },
+        {
+          "if": {
+            "required": ["status"],
+            "properties": {"status": {"const": "shared_fit"}}
+          },
+          "then": {
+            "required": ["file"]
+          }
+        },
+        {
+          "if": {
+            "required": ["status"],
+            "properties": {"status": {"enum": ["derived", "auxiliary", "no_training_set"]}}
+          },
+          "then": {
+            "required": ["reason_code"]
+          }
+        },
+        {
+          "if": {
+            "required": ["status"],
+            "properties": {
+              "status": {"enum": ["unreleased", "confidential", "missing", "shape_mismatch"]}
+            }
+          },
+          "then": {
+            "required": ["reason_code", "reason"]
+          }
+        },
+        {
+          "if": {
+            "required": ["status"],
+            "properties": {
+              "status": {
+                "enum": ["no_training_set", "unreleased", "confidential", "missing", "shape_mismatch"]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "file": false,
+              "sha256": false,
+              "n_rows": false,
+              "n_positives": false,
+              "n_excluded": false,
+              "n_dropped": false,
+              "n_unparseable_smiles": false,
+              "data_license": false,
+              "data_license_source": false,
+              "data_license_basis": false
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["label_type"],
+            "properties": {"label_type": {"const": "binarised"}}
+          },
+          "then": {
+            "required": ["cut_chosen_by"]
+          }
+        }
+      ]
+    },
+    "library": {
+      "description": "One dataset the model depends on, stored in data/ or recorded as a pointer.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "status", "dataset_role"],
+      "properties": {
+        "name": {
+          "description": "Short name of the dataset entry.",
+          "$ref": "#/$defs/text"
+        },
+        "status": {
+          "description": "Whether the data is stored, linked or neither.",
+          "oneOf": [
+            {"const": "stored", "description": "the data is in data/"},
+            {"const": "pointer", "description": "recorded with its address, not stored"},
+            {"const": "none", "description": "the model has no data dependency, such as a fingerprint calculator"},
+            {"const": "unreleased", "description": "the data was never published"},
+            {"const": "confidential", "description": "the owner of the data withholds it"}
+          ]
+        },
+        "dataset_role": {
+          "description": "What the model does with the dataset.",
+          "oneOf": [
+            {"const": "self-supervised-pretraining", "description": "pretraining in which the model learns at least partly from the molecules themselves, for example by restoring masked atoms"},
+            {"const": "supervised-pretraining", "description": "pretraining from labels only, whether measured, computed or predicted"},
+            {"const": "fine-tuning", "description": "data a pretrained network was trained further on"},
+            {"const": "reference-set", "description": "a list used only once to set the model up"},
+            {"const": "search-library", "description": "a list the model searches each time it runs"},
+            {"const": "generative-training", "description": "a corpus a generator learned from"},
+            {"const": "fragment-library", "description": "fragments or building blocks the model draws from"},
+            {"const": "input-model", "description": "the data of a separate model whose prediction is an input of this one"},
+            {"const": "none", "description": "no data dependency, such as a fingerprint calculator"}
+          ]
+        },
+        "dataset": {
+          "description": "Name and version of the dataset, such as ChEMBL 24.",
+          "$ref": "#/$defs/text"
+        },
+        "file": {"$ref": "#/$defs/file"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "n_rows": {"$ref": "#/$defs/n_rows"},
+        "n_compounds": {
+          "description": "Molecules in the dataset, stored or not; null when the number is not known.",
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "n_positives": {"$ref": "#/$defs/n_positives"},
+        "n_excluded": {"$ref": "#/$defs/n_excluded"},
+        "n_dropped": {"$ref": "#/$defs/n_dropped"},
+        "n_unparseable_smiles": {"$ref": "#/$defs/n_unparseable_smiles"},
+        "label_type": {"$ref": "#/$defs/label_type"},
+        "label_rule": {"$ref": "#/$defs/label_rule"},
+        "cut_chosen_by": {"$ref": "#/$defs/cut_chosen_by"},
+        "label_origin": {
+          "description": "Only when this dataset differs from the record value, such as a pretraining set with predicted labels.",
+          "$ref": "#/$defs/label_origin"
+        },
+        "negatives": {
+          "description": "Only when this dataset differs from the record value.",
+          "$ref": "#/$defs/negatives"
+        },
+        "training_subset": {
+          "description": "Only when this dataset differs from the record value; none when it is not stored.",
+          "$ref": "#/$defs/training_subset"
+        },
+        "data_match": {
+          "description": "Only when this dataset differs from the record value; none when it is not stored.",
+          "$ref": "#/$defs/data_match"
+        },
+        "source": {"$ref": "#/$defs/source"},
+        "source_key": {"$ref": "#/$defs/source_key"},
+        "dataset_url": {"$ref": "#/$defs/dataset_url"},
+        "reason_code": {"$ref": "#/$defs/reason_code"},
+        "reason": {"$ref": "#/$defs/reason"},
+        "copied_from": {"$ref": "#/$defs/copied_from"},
+        "data_license": {"$ref": "#/$defs/data_license"},
+        "data_license_source": {"$ref": "#/$defs/data_license_source"},
+        "data_license_basis": {"$ref": "#/$defs/data_license_basis"},
+        "evidence": {"$ref": "#/$defs/evidence"},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "note": {"$ref": "#/$defs/note"}
+      },
+      "dependentRequired": {
+        "file": ["sha256", "data_license", "data_license_basis"],
+        "sha256": ["file"],
+        "n_rows": ["file"],
+        "data_license": ["data_license_basis"],
+        "data_license_basis": ["data_license"],
+        "data_license_source": ["data_license"]
+      },
+      "allOf": [
+        {"$ref": "#/$defs/licence_rule"},
+        {"$ref": "#/$defs/label_rules"},
+        {
+          "if": {
+            "required": ["status"],
+            "properties": {"status": {"not": {"const": "none"}}}
+          },
+          "then": {
+            "required": ["dataset"]
+          }
+        },
+        {
+          "if": {
+            "required": ["status"],
+            "properties": {"status": {"const": "stored"}}
+          },
+          "then": {
+            "required": ["file", "n_rows", "source"]
+          }
+        },
+        {
+          "if": {
+            "required": ["status"],
+            "properties": {"status": {"const": "pointer"}}
+          },
+          "then": {
+            "required": ["dataset_url", "reason_code", "data_license", "data_license_basis"]
+          }
+        },
+        {
+          "if": {
+            "required": ["status"],
+            "properties": {"status": {"enum": ["none", "unreleased", "confidential"]}}
+          },
+          "then": {
+            "required": ["reason_code"],
+            "properties": {
+              "data_license": false,
+              "data_license_source": false,
+              "data_license_basis": false
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["status"],
+            "properties": {"status": {"not": {"const": "stored"}}}
+          },
+          "then": {
+            "properties": {
+              "file": false,
+              "sha256": false,
+              "n_rows": false,
+              "n_positives": false,
+              "n_excluded": false,
+              "n_dropped": false,
+              "n_unparseable_smiles": false,
+              "training_subset": {"const": "none"},
+              "data_match": {"const": "none"}
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["status"],
+            "properties": {"status": {"const": "none"}}
+          },
+          "then": {
+            "properties": {"dataset_role": {"const": "none"}}
+          }
+        },
+        {
+          "if": {
+            "required": ["dataset_role"],
+            "properties": {"dataset_role": {"const": "none"}}
+          },
+          "then": {
+            "properties": {"status": {"const": "none"}}
+          }
+        }
+      ]
+    }
+  }
+}

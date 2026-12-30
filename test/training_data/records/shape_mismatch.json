@@ -1,0 +1,46 @@
+{
+  "eos_id": "eos6tpo",
+  "slug": "chebifier",
+  "task": "Annotation",
+  "subtask": "Activity prediction",
+  "status": "shape_mismatch",
+  "caveat": "The output is a list of classes, not one value, so no data file is stored.",
+  "licence_note": "The labels and structures come from ChEBI, under CC BY 4.0.",
+  "label_origin": "none",
+  "negatives": "none",
+  "training_subset": "none",
+  "data_match": "none",
+  "endpoints": [
+    {
+      "name": "chebi_predicted_parents",
+      "status": "shape_mismatch",
+      "reason_code": "aggregate",
+      "reason": "One text column with every class predicted for the molecule.",
+      "evidence": "The model code combines several components.",
+      "confidence": "high",
+      "note": "Two of the components are trained networks."
+    }
+  ],
+  "libraries": [
+    {
+      "name": "chebi50-v241",
+      "status": "pointer",
+      "dataset_role": "input-model",
+      "dataset": "ChEBI release 241",
+      "n_compounds": 187293,
+      "label_type": "binary",
+      "label_rule": "1 if the class is the entry itself or one of its ancestors",
+      "label_origin": "membership",
+      "negatives": "unlabelled",
+      "reason_code": "public_dataset",
+      "reason": "Public file, so it is linked.",
+      "dataset_url": "https://ftp.ebi.ac.uk/pub/databases/chebi/archive/chebi_legacy/archive/rel241/ontology/chebi.obo.gz",
+      "data_license": "CC-BY-4.0",
+      "data_license_source": "https://www.ebi.ac.uk/chebi/about",
+      "data_license_basis": "database-terms",
+      "evidence": "Settings read in the checkpoints.",
+      "confidence": "high",
+      "note": "Trained two of the components."
+    }
+  ]
+}
