@@ -170,7 +170,6 @@ class InferenceStoreApi(ErsiliaBase):
             json.dumps(results), str(self.output_path), self.model_id, DEFAULT_API_NAME
         )
         echo_redis_file_saved(self.click, str(self.output_path))
-        sys.exit(1)
         return str(self.output_path)
 
     def _handle_local(self, inputs: list) -> tuple:
@@ -328,5 +327,4 @@ class InferenceStoreApi(ErsiliaBase):
             self.local_cache_csv_path,
         )
         echo_merged_saved(self.click, self.output_path)
-        sys.exit(1)
         return str(self.output_path)
