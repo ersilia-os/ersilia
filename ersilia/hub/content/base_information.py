@@ -1362,7 +1362,7 @@ class BaseInformation(ErsiliaBase):
             If `new_image_size` is not an integer.
         """
         if new_image_size is None:
-            self._image_size == None
+            self._image_size = None
         elif not self._is_numeric(new_image_size):
             raise ImageSizeMbBaseInformationError
         else:
